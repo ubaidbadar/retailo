@@ -1,0 +1,30 @@
+# Makes the installer of the Windows app. Set the store's address in pc/store.config.json first.
+name: Windows app
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: corepack enable && yarn install --frozen-lockfile
+        working-directory: web
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: pc/src-tauri }
+      - run: npm run ui
+        working-directory: pc
+      - run: npm test
+        working-directory: pc
+      - run: npm run build
+        working-directory: pc
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-installer
+          path: pc/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
